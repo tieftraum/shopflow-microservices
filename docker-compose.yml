@@ -1,0 +1,182 @@
+name: microservices-demo
+
+x-api-build: &api-build
+  context: .
+  dockerfile: Dockerfile
+
+x-api-environment: &api-environment
+  ASPNETCORE_ENVIRONMENT: Development
+  ASPNETCORE_HTTP_PORTS: "8080"
+
+services:
+  loki:
+    image: grafana/loki:3.7.3
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./observability/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki-data:/loki
+
+  alloy:
+    image: grafana/alloy:v1.18.0
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./observability/alloy-config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:13.1.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_DEFAULT_THEME: dark
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - loki
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  order-api:
+    build:
+      <<: *api-build
+      args:
+        PROJECT_PATH: src/Order.API/Order.API.csproj
+        BUILD_CONFIGURATION: Debug
+    command: ["Order.API.dll"]
+    ports:
+      - "5001:8080"
+    environment:
+      <<: *api-environment
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+      ConnectionStrings__Database: Data Source=/data/orders.db
+    volumes:
+      - order-data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  inventory-api:
+    build:
+      <<: *api-build
+      args:
+        PROJECT_PATH: src/Inventory.API/Inventory.API.csproj
+        BUILD_CONFIGURATION: Debug
+    command: ["Inventory.API.dll"]
+    ports:
+      - "5002:8080"
+    environment:
+      <<: *api-environment
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+      ConnectionStrings__Database: Data Source=/data/inventory.db
+    volumes:
+      - inventory-data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  notification-api:
+    build:
+      <<: *api-build
+      args:
+        PROJECT_PATH: src/Notification.API/Notification.API.csproj
+        BUILD_CONFIGURATION: Debug
+    command: ["Notification.API.dll"]
+    ports:
+      - "5003:8080"
+    environment:
+      <<: *api-environment
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Username: guest
+      RabbitMQ__Password: guest
+      ConnectionStrings__Database: Data Source=/data/notifications.db
+    volumes:
+      - notification-data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  reporting-api:
+    build:
+      context: .
+      dockerfile: src/Reporting.API/Dockerfile
+    ports:
+      - "5004:8080"
+    environment:
+      PORT: "8080"
+      DATABASE_PATH: /data/reports.db
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      RABBITMQ_QUEUE: reporting-order-placed
+    volumes:
+      - reporting-data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  gateway-api:
+    build:
+      <<: *api-build
+      args:
+        PROJECT_PATH: src/Gateway.API/Gateway.API.csproj
+        BUILD_CONFIGURATION: Debug
+    command: ["Gateway.API.dll"]
+    ports:
+      - "5000:8080"
+    environment:
+      <<: *api-environment
+      ReverseProxy__Clusters__orders-cluster__Destinations__order-api__Address: http://order-api:8080/
+      ReverseProxy__Clusters__inventory-cluster__Destinations__inventory-api__Address: http://inventory-api:8080/
+      ReverseProxy__Clusters__notifications-cluster__Destinations__notification-api__Address: http://notification-api:8080/
+      ReverseProxy__Clusters__reports-cluster__Destinations__reporting-api__Address: http://reporting-api:8080/
+    depends_on:
+      - order-api
+      - inventory-api
+      - notification-api
+      - reporting-api
+
+volumes:
+  loki-data:
+  alloy-data:
+  grafana-data:
+  rabbitmq-data:
+  order-data:
+  inventory-data:
+  notification-data:
+  reporting-data:

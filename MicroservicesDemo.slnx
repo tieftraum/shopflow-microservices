@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gateway.API/Gateway.API.csproj" />
+    <Project Path="src/Inventory.API/Inventory.API.csproj" />
+    <Project Path="src/Notification.API/Notification.API.csproj" />
+    <Project Path="src/Order.API/Order.API.csproj" />
+    <Project Path="src/Shared.Contracts/Shared.Contracts.csproj" />
+  </Folder>
+</Solution>

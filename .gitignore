@@ -1,0 +1,60 @@
+# Build outputs
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+*.exe
+*.pdb
+
+# .NET user files
+*.user
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / JetBrains user state
+.idea/
+.run/
+.junie/
+.agents/
+.codex/
+
+# Visual Studio
+.vs/
+TestResults/
+*.VisualState.xml
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.assets.json
+
+# Coverage
+coverage/
+coverage.*
+*.coverage
+*.coveragexml
+*.trx
+
+# Node / frontend dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local databases and logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

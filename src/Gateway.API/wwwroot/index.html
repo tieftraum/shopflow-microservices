@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Microservices Demo</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(16, 24, 40, .72);
+      --line: rgba(148, 163, 184, .16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --blue: #60a5fa;
+      --violet: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; background: var(--bg); }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(96, 165, 250, .16), transparent 29rem),
+        radial-gradient(circle at 86% 18%, rgba(167, 139, 250, .14), transparent 28rem),
+        var(--bg);
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      opacity: .22;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, .08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, .08) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: linear-gradient(to bottom, black, transparent 78%);
+    }
+
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 64px; }
+
+    nav { display: flex; align-items: center; justify-content: space-between; }
+
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -.02em; }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 11px;
+      background: linear-gradient(145deg, rgba(96, 165, 250, .42), rgba(167, 139, 250, .2));
+      box-shadow: inset 0 1px rgba(255,255,255,.18), 0 12px 30px rgba(37, 99, 235, .14);
+    }
+
+    .brand-mark svg { width: 21px; height: 21px; }
+
+    .environment {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .environment-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(52, 211, 153, .8);
+    }
+
+    main { padding-top: 98px; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 21px;
+      padding: 7px 12px;
+      border: 1px solid rgba(96, 165, 250, .24);
+      border-radius: 999px;
+      color: #bfdbfe;
+      background: rgba(30, 64, 175, .13);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 800px;
+      margin: 0;
+      font-size: clamp(47px, 7vw, 82px);
+      font-weight: 760;
+      letter-spacing: -.065em;
+      line-height: .98;
+    }
+
+    .gradient-text {
+      color: transparent;
+      background: linear-gradient(105deg, #93c5fd 5%, #c4b5fd 75%);
+      background-clip: text;
+      -webkit-background-clip: text;
+    }
+
+    .intro {
+      max-width: 660px;
+      margin: 27px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.7;
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 35px; }
+
+    .button {
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--text);
+      background: rgba(15, 23, 42, .62);
+      font-size: 14px;
+      font-weight: 650;
+      text-decoration: none;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .button:hover { transform: translateY(-2px); border-color: rgba(148, 163, 184, .38); background: rgba(30, 41, 59, .82); }
+    .button.primary { border-color: rgba(96, 165, 250, .4); background: linear-gradient(135deg, #2563eb, #6d28d9); box-shadow: 0 14px 34px rgba(37, 99, 235, .22); }
+    .button svg { width: 18px; height: 18px; }
+
+    .section-heading { margin: 100px 0 20px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      min-height: 205px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .035), 0 20px 70px rgba(0, 0, 0, .16);
+      backdrop-filter: blur(16px);
+    }
+
+    .card::after {
+      position: absolute;
+      right: -45px;
+      bottom: -65px;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: var(--glow, rgba(96, 165, 250, .1));
+      filter: blur(25px);
+      content: "";
+    }
+
+    .card-top { display: flex; align-items: center; justify-content: space-between; }
+    .service-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: rgba(15, 23, 42, .65); color: var(--accent, var(--blue)); }
+    .service-icon svg { width: 21px; height: 21px; }
+    .status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; }
+    .status.healthy { color: #a7f3d0; }
+    .status.healthy .status-dot { background: var(--green); box-shadow: 0 0 10px rgba(52, 211, 153, .7); }
+    .status.unhealthy { color: #fda4af; }
+    .status.unhealthy .status-dot { background: #fb7185; }
+    .card h2 { margin: 25px 0 8px; font-size: 17px; letter-spacing: -.02em; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .port { display: inline-block; margin-top: 18px; color: #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .card-links { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 29px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, .55);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      text-decoration: none;
+      transition: border-color .18s ease, color .18s ease, background .18s ease;
+    }
+    .card-link:hover { border-color: var(--accent, var(--blue)); color: var(--text); background: rgba(30, 41, 59, .88); }
+    .port + .card-links { margin-top: 10px; }
+    .filter-example {
+      position: relative;
+      z-index: 1;
+      display: block;
+      margin-top: 15px;
+      padding: 9px 11px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #c4b5fd;
+      background: rgba(15, 23, 42, .62);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    footer { display: flex; justify-content: space-between; margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); color: #64748b; font-size: 12px; }
+
+    .starting {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      background: rgba(7, 11, 20, .88);
+      backdrop-filter: blur(18px);
+    }
+
+    .starting.visible { display: grid; }
+    .starting-panel { max-width: 430px; padding: 38px; text-align: center; }
+    .spinner { width: 38px; height: 38px; margin: 0 auto 22px; border: 2px solid rgba(148,163,184,.2); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+    .starting h2 { margin: 0 0 10px; font-size: 23px; }
+    .starting p { margin: 0; color: var(--muted); line-height: 1.6; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 780px) {
+      main { padding-top: 70px; }
+      .cards { grid-template-columns: 1fr; }
+      .card { min-height: 180px; }
+      footer { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="starting" id="starting">
+    <div class="starting-panel">
+      <div class="spinner"></div>
+      <h2>Starting the workspace</h2>
+      <p>Rider is preparing RabbitMQ and the application containers. This page will connect automatically.</p>
+    </div>
+  </div>
+
+  <div class="shell">
+    <nav>
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="8.5" y="14" width="7" height="7" rx="2"/><path d="M6.5 10v2h5.5m5.5-2v2H12v2"/></svg>
+        </span>
+        Microservices Demo
+      </div>
+      <div class="environment"><span class="environment-dot"></span> Development workspace</div>
+    </nav>
+
+    <main>
+      <div class="eyebrow">Order processing platform</div>
+      <h1>Your local system is<br><span class="gradient-text">ready to explore.</span></h1>
+      <p class="intro">A polyglot event-driven system powered by .NET, Node.js, YARP, MassTransit, RabbitMQ, isolated SQLite databases, and centralized structured logging with Grafana, Loki, and Alloy. Inspect its health, query the reporting read model, or trace activity across every service.</p>
+
+      <div class="actions">
+        <a class="button primary" href="http://localhost:5000/scalar/v1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></svg>
+          Open Scalar API client
+        </a>
+        <a class="button" href="http://localhost:5000/health-ui">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>
+          Health dashboard
+        </a>
+        <a class="button" href="http://localhost:15672" target="_blank">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          RabbitMQ
+        </a>
+        <a class="button" href="http://localhost:3000/d/microservices-logs/microservices-logs" target="_blank" rel="noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/><path d="M4 5h2M10 3h2M16 8h2"/></svg>
+          Explore logs in Grafana
+        </a>
+      </div>
+
+      <div class="section-heading">Services &amp; observability</div>
+      <section class="cards">
+        <article class="card" style="--accent:#60a5fa;--glow:rgba(59,130,246,.15)">
+          <div class="card-top">
+            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2M9 20h.01M18 20h.01"/></svg></span>
+            <span class="status" data-health="/orders/healthz"><span class="status-dot"></span><span>Checking</span></span>
+          </div>
+          <h2>Order API</h2>
+          <p>Persists orders and publishes OrderPlaced events to the message bus.</p>
+          <span class="port">localhost:5001</span>
+        </article>
+
+        <article class="card" style="--accent:#a78bfa;--glow:rgba(139,92,246,.15)">
+          <div class="card-top">
+            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7l8-4 8 4-8 4zM4 7v10l8 4 8-4V7M12 11v10"/></svg></span>
+            <span class="status" data-health="/inventory/healthz"><span class="status-dot"></span><span>Checking</span></span>
+          </div>
+          <h2>Inventory API</h2>
+          <p>Tracks product stock and reacts independently to order events.</p>
+          <span class="port">localhost:5002</span>
+        </article>
+
+        <article class="card" style="--accent:#34d399;--glow:rgba(16,185,129,.14)">
+          <div class="card-top">
+            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
+            <span class="status" data-health="/notifications/healthz"><span class="status-dot"></span><span>Checking</span></span>
+          </div>
+          <h2>Notification API</h2>
+          <p>Consumes order events and records simulated email and SMS delivery.</p>
+          <span class="port">localhost:5003</span>
+        </article>
+
+        <article class="card" style="--accent:#fbbf24;--glow:rgba(245,158,11,.14)">
+          <div class="card-top">
+            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+            <span class="status" data-health="/reports/healthz"><span class="status-dot"></span><span>Checking</span></span>
+          </div>
+          <h2>Reporting API <small style="color:#fbbf24">Node.js</small></h2>
+          <p>Consumes OrderPlaced events into an idempotent SQLite read model for summaries, product totals, and recent-order queries.</p>
+          <span class="port">localhost:5004</span>
+          <div class="card-links">
+            <a class="card-link" href="/reports/summary">summary</a>
+            <a class="card-link" href="/reports/products">products</a>
+            <a class="card-link" href="/reports/recent-orders?limit=10">recent orders</a>
+          </div>
+        </article>
+
+        <article class="card" style="--accent:#c084fc;--glow:rgba(192,132,252,.15)">
+          <div class="card-top">
+            <span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18V9M9.5 18V5M15 18v-6M20 18V7"/><path d="M2 21h20M3 9l6.5-4 5.5 7 6-5"/></svg></span>
+            <span class="status"><span class="status-dot"></span><span>Structured logs</span></span>
+          </div>
+          <h2>Grafana + Loki <small style="color:#c084fc">Observability</small></h2>
+          <p>Grafana Alloy collects structured Docker logs from every .NET service and the Node.js Reporting API, then stores them in Loki for one searchable timeline.</p>
+          <code class="filter-example">{service="reporting-api"} | json</code>
+          <div class="card-links">
+            <a class="card-link" href="http://localhost:3000/d/microservices-logs/microservices-logs" target="_blank" rel="noreferrer">open localhost:3000 ↗</a>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer><span>.NET 10 + Node.js &middot; RabbitMQ &middot; Grafana + Loki</span><span>Gateway &middot; localhost:5000</span></footer>
+  </div>
+
+  <script>
+    const gateway = 'http://localhost:5000';
+
+    if (window.location.protocol === 'file:') {
+      document.getElementById('starting').classList.add('visible');
+      const connect = async () => {
+        try {
+          await fetch(gateway + '/health', { mode: 'no-cors', cache: 'no-store' });
+          window.location.replace(gateway + '/');
+        } catch {
+          window.setTimeout(connect, 700);
+        }
+      };
+      connect();
+    } else {
+      const updateHealth = async (element) => {
+        try {
+          const response = await fetch(element.dataset.health, { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+          const body = await response.json();
+          const healthy = response.ok && body.status === 'Healthy';
+          element.className = 'status ' + (healthy ? 'healthy' : 'unhealthy');
+          element.lastElementChild.textContent = healthy ? 'Healthy' : 'Unhealthy';
+        } catch {
+          element.className = 'status unhealthy';
+          element.lastElementChild.textContent = 'Unavailable';
+        }
+      };
+
+      const refresh = () => document.querySelectorAll('[data-health]').forEach(updateHealth);
+      refresh();
+      window.setInterval(refresh, 5000);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+**/.vs
+**/.vscode
+**/.idea
+**/bin
+**/obj
+**/node_modules
+**/npm-debug.log
+**/*.user
+**/*.suo
+*.md
+.git
+.gitignore
+docker-compose*.yml
